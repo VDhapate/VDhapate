@@ -1,0 +1,79 @@
+package test;
+import java.time.Duration;
+
+import org.openqa.selenium.By;
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebElement;
+import org.openqa.selenium.chrome.ChromeDriver;
+import org.openqa.selenium.interactions.Actions;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.Select;
+import org.openqa.selenium.support.ui.WebDriverWait;
+
+public class TicketTest {
+	public static void main(String[] args) {
+        // Test 1: 5 characters (valid)
+        runTest("Login", true);
+
+        // Test 2: 4 characters (invalid)
+        runTest("Bugs", false);
+    }
+
+    static void runTest(String titleText, boolean isValid) {
+        WebDriver driver = new ChromeDriver();
+
+        try {
+            WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+
+            // Placeholder URL, login session is assumed
+            driver.get("https://example.com/ticket-form");
+
+            // WebElements using locators
+            WebElement title = wait.until(ExpectedConditions.visibilityOfElementLocated(
+                    By.cssSelector("[data-testid='title']")));
+            WebElement email = driver.findElement(By.cssSelector("[data-testid='email']"));
+            WebElement priority = driver.findElement(By.cssSelector("[data-testid='priority']"));
+            WebElement submit = driver.findElement(By.cssSelector("[data-testid='submit-ticket']"));
+
+            // Fill the form
+            title.sendKeys(titleText);
+            email.sendKeys("user@example.com");
+
+            // Select class
+            Select select = new Select(priority);
+            select.selectByValue("high");
+
+            // Actions class
+            Actions actions = new Actions(driver);
+            actions.moveToElement(submit).click().perform();
+
+            // Check the result
+            if (isValid) {
+                WebElement success = wait.until(ExpectedConditions.visibilityOfElementLocated(
+                        By.cssSelector("[data-testid='success-message']")));
+
+                if (success.getText().matches("Ticket created: TKT-\\d{5}")) {
+                    System.out.println("Positive test passed");
+                } else {
+                    System.out.println("Positive test failed");
+                }
+            } else {
+                WebElement error = wait.until(ExpectedConditions.visibilityOfElementLocated(
+                        By.cssSelector("[data-testid='title-error']")));
+
+                boolean noSuccess = wait.until(ExpectedConditions.invisibilityOfElementLocated(
+                        By.cssSelector("[data-testid='success-message']")));
+
+                if (error.getText().equals("Title must be 5-80 characters.") && noSuccess) {
+                    System.out.println("Negative test passed");
+                } else {
+                    System.out.println("Negative test failed");
+                }
+            }
+        } catch (Exception e) {
+            System.out.println("Test failed for title " + titleText + ": " + e.getMessage());
+        } finally {
+            driver.quit();
+        }
+    }
+}
